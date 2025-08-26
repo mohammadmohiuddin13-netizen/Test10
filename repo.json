@@ -1,0 +1,14 @@
+{
+  "name": "ac-maintenance-form",
+  "version": "1.0.0",
+  "description": "AC Maintenance Form with PDF generation and local storage for Almuftah Ezdan Project",
+  "main": "index.html",
+  "scripts": {},
+  "keywords": ["AC", "Maintenance", "Form", "PDF", "LocalStorage"],
+  "author": "Mohammad Mohiuddin",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/ac-maintenance-form.git"
+  }
+}

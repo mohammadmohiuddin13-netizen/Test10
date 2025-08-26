@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your AC Maintenance Form</title>
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+body { font-family: Arial, sans-serif; margin:0; padding:0; }
+.form-container { max-width:800px; margin:20px auto; padding:20px; border:1px solid #ccc; border-radius:8px; }
+.form-header h1, .form-header h2 { margin:5px 0; text-align:center; }
+button { padding:10px 15px; margin-top:10px; cursor:pointer; }
+canvas { border:1px solid #000; width:100%; height:150px; }
+</style>
+</head>
+<body>
+<div class="form-container" id="form-to-print">
+<form id="acMaintenanceForm">
+<div class="form-header">
+<h1>ALMUFTAH EZDAN PROJECT - AC MAINTENANCE FORM</h1>
+<h2>ALMUFTAH TRADING AND CONTRACTING Co. W.L.L.</h2>
+<p>(Technical and Service Division) A Division of Almuftah Group</p>
+</div>
+<label>Complain Date: <input type="date" id="complainDate" required></label><br><br>
+<label>Location: <input type="text" id="location" required></label><br><br>
+<label>Customer Signature:</label>
+<canvas id="signature-pad"></canvas>
+<button type="button" data-action="clear">Clear Signature</button>
+<input type="hidden" id="signature-data" name="signature">
+<div class="button-container">
+<button type="submit">Submit & Download PDF</button>
+</div>
+<footer style="text-align:center; margin-top:10px;">Designed by @mohiuddin</footer>
+</form>
+</div>
+<script>
+const canvas = document.querySelector("#signature-pad");
+const clearButton = document.querySelector("[data-action='clear']");
+const signatureDataInput = document.getElementById('signature-data');
+const form = document.getElementById('acMaintenanceForm');
+const signaturePad = new SignaturePad(canvas, { backgroundColor: 'rgb(255,255,255)' });
+function resizeCanvas() {
+    const ratio = Math.max(window.devicePixelRatio || 1, 1);
+    canvas.width = canvas.offsetWidth * ratio;
+    canvas.height = canvas.offsetHeight * ratio;
+    canvas.getContext("2d").scale(ratio, ratio);
+    signaturePad.clear();
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+clearButton.addEventListener("click", () => {
+    signaturePad.clear();
+    signatureDataInput.value = "";
+});
+function validateForm() {
+    if (!form.checkValidity()) { form.reportValidity(); return false; }
+    if (signaturePad.isEmpty()) { alert("Please provide a customer signature."); return false; }
+    return true;
+}
+async function generatePDF() {
+    const { jsPDF } = window.jspdf;
+    const formContainer = document.getElementById('form-to-print');
+    const canvasImg = await html2canvas(formContainer, { scale:2, useCORS:true });
+    const imgData = canvasImg.toDataURL('image/png');
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = pdf.internal.pageSize.getHeight();
+    const ratio = canvasImg.width / canvasImg.height;
+    let imgWidth = pdfWidth - 20;
+    let imgHeight = imgWidth / ratio;
+    if(imgHeight > pdfHeight - 20){ imgHeight = pdfHeight - 20; imgWidth = imgHeight * ratio; }
+    const x = (pdfWidth - imgWidth)/2, y=10;
+    pdf.addImage(imgData,'PNG',x,y,imgWidth,imgHeight);
+    const date = document.getElementById('complainDate').value || 'report';
+    const location = document.getElementById('location').value || 'location';
+    const filename = `MaintenanceReport_${location.replace(/\s+/g,'-')}_${date}.pdf`;
+    const pdfBase64 = pdf.output('datauristring');
+    localStorage.setItem(filename, pdfBase64);
+    pdf.save(filename);
+}
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if(!validateForm()) return;
+    signatureDataInput.value = signaturePad.toDataURL('image/png');
+    await generatePDF();
+    form.reset();
+    signaturePad.clear();
+    alert('PDF downloaded and saved in browser storage successfully!');
+});
+</script>
+</body>
+</html>
